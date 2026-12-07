@@ -100,6 +100,8 @@
         .task-item:hover { background: rgba(255, 255, 255, 0.05); }
         .task-item.active { background: rgba(59, 130, 246, 0.2); border-color: var(--accent-blue); font-weight: bold; }
         .task-item.completed { color: var(--accent-green); }
+        .task-item.sub { margin-left: 1rem; font-size: 0.85rem; padding: 0.6rem 0.8rem; border-left: 2px solid rgba(59,130,246,0.4); border-radius: 0 8px 8px 0; }
+        .topic-count { margin: 0 0.5rem 0 auto; color: var(--text-muted); font-size: 0.75rem; font-weight: normal; }
         .task-item.completed::after { content: '✓'; background: var(--accent-green); color: #000; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 11px; }
 
         .workspace { flex: 1; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
@@ -221,6 +223,7 @@
         .exam-tab.done { color: var(--accent-green); }
 
         @media (max-width: 900px) { .form-row2 { grid-template-columns: 1fr; } }
+        .form-grid select option { background: #1e293b; color: #f8fafc; }
 
         /* --- Песочница и карточка студента --- */
         .sb-title { flex: 1; min-width: 0; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); padding: 0.4rem 0.7rem; font-size: 0.9rem; margin-right: 0.7rem; font-family: inherit; }
@@ -287,7 +290,7 @@
         <aside class="sidebar">
             <div id="examBanner"></div>
             <button class="btn sb-side-btn" id="sbOpen">🧪 Песочница</button>
-            <h2>Курс: Основы C++ (25)</h2>
+            <h2>Курс: Основы C++</h2>
             <ul class="task-list" id="taskList"></ul>
         </aside>
         <main class="workspace" id="studentMain">
@@ -396,11 +399,12 @@
             <section class="lecture-panel">
                 <div class="lecture-header">
                     <h2>Панель преподавателя</h2>
-                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.3rem;">Следите за прогрессом групп, добавляйте свои лекции с заданиями и проводите экзамены</p>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.3rem;">Следите за прогрессом групп, добавляйте свои лекции и практики к темам, проводите экзамены</p>
                 </div>
                 <div class="tab-bar">
                     <button class="tab-btn active" data-tab="groups" onclick="showTab('groups')">👥 Группы</button>
                     <button class="tab-btn" data-tab="lectures" onclick="showTab('lectures')">📘 Лекции</button>
+                    <button class="tab-btn" data-tab="practices" onclick="showTab('practices')">🧩 Практики</button>
                     <button class="tab-btn" data-tab="exams" onclick="showTab('exams')">📝 Экзамены</button>
                 </div>
             </section>
@@ -437,7 +441,7 @@
                                 <tr>
                                     <th>Студент</th>
                                     <th>Выполнено</th>
-                                    <th>Лекции препод.</th>
+                                    <th>Задания препод.</th>
                                     <th>Прогресс</th>
                                 </tr>
                             </thead>
@@ -495,6 +499,40 @@
                 </section>
             </div>
 
+            <!-- Вкладка: практики -->
+            <div id="tv_practices" class="teacher-dashboard hidden">
+                <section class="lecture-panel">
+                    <div class="lecture-header">
+                        <h2 id="prFormTitle">Новая практика</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.3rem;">Практика появится у студентов в списке заданий под выбранной темой: условие, редактор с пустым каркасом и автопроверка. Лекцию писать не нужно.</p>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-row2">
+                            <label>Тема курса *<select id="prTopic"></select></label>
+                            <label>Название *<input type="text" id="prTitle" maxlength="100" placeholder="Например: Сумма чётных"></label>
+                        </div>
+                        <label>Для группы (пусто = для всех групп)<input type="text" id="prGroup" list="groupList" placeholder="Например: ИС-21" autocomplete="off"></label>
+                        <label>Условие задачи *<textarea id="prTask" rows="4" placeholder="Что студент должен написать. Например: Считайте N и выведите сумму чётных чисел от 1 до N."></textarea></label>
+                        <p class="form-hint">Форматирование: пустая строка — новый абзац · <code>**жирный**</code> · <code>`код`</code> в тексте · блок кода между <code>```</code> и <code>```</code>.</p>
+                        <div class="form-row2">
+                            <label>Входные данные (если программа читает ввод)<textarea id="prInput" rows="3" class="mono" placeholder="10"></textarea></label>
+                            <label>Ожидаемый вывод *<textarea id="prExpected" rows="3" class="mono" placeholder="30"></textarea></label>
+                        </div>
+                        <p class="form-hint">Практика засчитывается, если вывод программы студента совпадает с ожидаемым (пробелы и переводы строк по краям не учитываются).</p>
+                        <label>Заготовка кода (необязательно — по умолчанию пустой каркас с «// Ваш код»)<textarea id="prStarter" rows="6" class="mono" placeholder="Оставьте пустым, чтобы студент писал решение с нуля"></textarea></label>
+                        <div class="form-actions">
+                            <button class="btn btn-check" id="prSave" onclick="savePractice()">Сохранить практику</button>
+                            <button class="btn btn-ghost hidden" id="prCancel" onclick="resetPracticeForm()">Отмена</button>
+                            <span id="prMsg" class="form-msg"></span>
+                        </div>
+                    </div>
+                </section>
+                <section class="group-card">
+                    <h3 style="color: var(--accent-purple); margin-bottom: 0.5rem;">Добавленные практики</h3>
+                    <div id="prList"></div>
+                </section>
+            </div>
+
             <!-- Вкладка: экзамены -->
             <div id="tv_exams" class="teacher-dashboard hidden">
                 <section class="lecture-panel">
@@ -544,33 +582,218 @@
     <script>
         // --- БАЗА ДАННЫХ ЗАДАНИЙ (25 штук) ---
         const youtubeBtnHTML = `<div class="youtube-promo"><p>🎥 Нужен видеоразбор?</p><a href="https://youtube.com/@itproger?si=8m8Kuk49venWcaFb" target="_blank" class="btn-youtube">Смотреть на itproger</a></div>`;
+        // Единый пустой каркас для всех практик: студент пишет решение сам
+        const STARTER = '#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    // Ваш код\n    return 0;\n}';
+
         const baseTasks = [
-            { id: 1, title: "1. Привет, мир!", subtitle: "Первая программа", theory: `<h3>Структура</h3><p>Программа начинается с <code>main()</code>.</p><pre><code class="language-cpp">#include &lt;iostream&gt;\nint main() { cout &lt;&lt; "Hi"; }</code></pre><p><b>Задача:</b> Выведите <code>Hello, World!</code></p>${youtubeBtnHTML}`, expectedOutput: "Hello, World!", starterCode: "#include <iostream>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}" },
-            { id: 2, title: "2. Переменные", subtitle: "Ввод данных", theory: `<h3>Ввод</h3><p>Используйте <code>cin >></code>.</p><p><b>Задача:</b> Выведите число, умноженное на 2. (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "10", input: "5\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int a;\n    cin >> a;\n    // Код\n    return 0;\n}" },
-            { id: 3, title: "3. Условия (if)", subtitle: "Принятие решений", theory: `<h3>If / Else</h3><p><b>Задача:</b> Если число > 0, выведите 'Positive', иначе 'Negative'. (Ввод: 42)</p>${youtubeBtnHTML}`, expectedOutput: "Positive", input: "42\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    \n    return 0;\n}" },
-            { id: 4, title: "4. Циклы (for)", subtitle: "Повторение", theory: `<h3>For</h3><p><b>Задача:</b> Сумма от 1 до N. (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "15", input: "5\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    int sum = 0;\n    \n    return 0;\n}" },
-            { id: 5, title: "5. Массивы", subtitle: "Наборы данных", theory: `<h3>Массивы</h3><p><b>Задача:</b> Считайте 3 числа и выведите в обратном порядке. (1 2 3)</p>${youtubeBtnHTML}`, expectedOutput: "3 2 1", input: "1 2 3\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int a,b,c;\n    cin>>a>>b>>c;\n    \n    return 0;\n}" },
-            { id: 6, title: "6. Функции", subtitle: "Блоки кода", theory: `<h3>Функции</h3><p><b>Задача:</b> Функция square(n). (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "25", input: "5\n", starterCode: "#include <iostream>\nusing namespace std;\n\n// Функция тут\n\nint main() {\n    int n;\n    cin >> n;\n    return 0;\n}" },
-            { id: 7, title: "7. Строки", subtitle: "Текст", theory: `<h3>String</h3><p><b>Задача:</b> Выведите длину строки. (hello)</p>${youtubeBtnHTML}`, expectedOutput: "5", input: "hello\n", starterCode: "#include <iostream>\n#include <string>\nusing namespace std;\nint main() {\n    string s;\n    cin >> s;\n    \n    return 0;\n}" },
-            { id: 8, title: "8. Векторы", subtitle: "Динамические массивы", theory: `<h3>Vector</h3><p><b>Задача:</b> Сумма N чисел. (3, затем 1 2 3)</p>${youtubeBtnHTML}`, expectedOutput: "6", input: "3\n1 2 3\n", starterCode: "#include <iostream>\n#include <vector>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for(int i=0;i<n;i++) cin>>v[i];\n    \n    return 0;\n}" },
-            { id: 9, title: "9. Четность", subtitle: "Остаток от деления", theory: `<h3>%</h3><p><b>Задача:</b> Выведите 'Even' или 'Odd'. (Ввод: 8)</p>${youtubeBtnHTML}`, expectedOutput: "Even", input: "8\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    \n    return 0;\n}" },
-            { id: 10, title: "10. Минимум", subtitle: "Сравнение", theory: `<h3>Min</h3><p><b>Задача:</b> Выведите меньшее из двух. (7 3)</p>${youtubeBtnHTML}`, expectedOutput: "3", input: "7 3\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int a, b;\n    cin >> a >> b;\n    \n    return 0;\n}" },
-            { id: 11, title: "11. Цикл while", subtitle: "Сумма цифр", theory: `<h3>While</h3><p><b>Задача:</b> Сумма цифр числа. (123)</p>${youtubeBtnHTML}`, expectedOutput: "6", input: "123\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    int sum = 0;\n    \n    return 0;\n}" },
-            { id: 12, title: "12. Вложенные циклы", subtitle: "Квадрат", theory: `<h3>Вложенность</h3><p><b>Задача:</b> Квадрат 3x3 из *. (Без ввода)</p>${youtubeBtnHTML}`, expectedOutput: "***\n***\n***", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    \n    return 0;\n}" },
-            { id: 13, title: "13. Switch", subtitle: "Выбор", theory: `<h3>Switch</h3><p><b>Задача:</b> Оценка 5 = Excellent, 4 = Good, иначе Bad. (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "Excellent", input: "5\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int g;\n    cin >> g;\n    \n    return 0;\n}" },
-            { id: 14, title: "14. Максимум", subtitle: "В массиве", theory: `<h3>Max</h3><p><b>Задача:</b> Максимум из 5 чисел. (10 20 5 8 15)</p>${youtubeBtnHTML}`, expectedOutput: "20", input: "10 20 5 8 15\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int arr[5];\n    for(int i=0;i<5;i++) cin>>arr[i];\n    \n    return 0;\n}" },
-            { id: 15, title: "15. Реверс строки", subtitle: "С конца", theory: `<h3>Реверс</h3><p><b>Задача:</b> Перевернуть слово. (hello)</p>${youtubeBtnHTML}`, expectedOutput: "olleh", input: "hello\n", starterCode: "#include <iostream>\n#include <string>\nusing namespace std;\nint main() {\n    string s;\n    cin >> s;\n    \n    return 0;\n}" },
-            { id: 16, title: "16. Функция (3 параметра)", subtitle: "Максимум из 3", theory: `<h3>Max3</h3><p><b>Задача:</b> Напишите функцию max3. (3 9 5)</p>${youtubeBtnHTML}`, expectedOutput: "9", input: "3 9 5\n", starterCode: "#include <iostream>\nusing namespace std;\n\n// Функция\n\nint main() {\n    int a,b,c;\n    cin>>a>>b>>c;\n    return 0;\n}" },
-            { id: 17, title: "17. Факториал", subtitle: "N!", theory: `<h3>Факториал</h3><p><b>Задача:</b> Вычислить N!. (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "120", input: "5\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    \n    return 0;\n}" },
-            { id: 18, title: "18. Фибоначчи", subtitle: "Последовательность", theory: `<h3>Fib</h3><p><b>Задача:</b> N-е число Фибоначчи. (Ввод: 6)</p>${youtubeBtnHTML}`, expectedOutput: "8", input: "6\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    \n    return 0;\n}" },
-            { id: 19, title: "19. Простое число", subtitle: "Prime", theory: `<h3>Prime</h3><p><b>Задача:</b> 'Prime' или 'Not Prime'. (13)</p>${youtubeBtnHTML}`, expectedOutput: "Prime", input: "13\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    cin >> n;\n    \n    return 0;\n}" },
-            { id: 20, title: "20. Палиндром", subtitle: "Одинаково", theory: `<h3>Палиндром</h3><p><b>Задача:</b> 'Yes' или 'No'. (radar)</p>${youtubeBtnHTML}`, expectedOutput: "Yes", input: "radar\n", starterCode: "#include <iostream>\n#include <string>\nusing namespace std;\nint main() {\n    string s;\n    cin >> s;\n    \n    return 0;\n}" },
-            { id: 21, title: "21. Гласные", subtitle: "Подсчет", theory: `<h3>Гласные</h3><p><b>Задача:</b> Кол-во гласных. (education)</p>${youtubeBtnHTML}`, expectedOutput: "5", input: "education\n", starterCode: "#include <iostream>\n#include <string>\nusing namespace std;\nint main() {\n    string s;\n    cin >> s;\n    \n    return 0;\n}" },
-            { id: 22, title: "22. Матрица 2x2", subtitle: "Сумма", theory: `<h3>2D Массив</h3><p><b>Задача:</b> Сумма 4 чисел матрицы. (1 2 3 4)</p>${youtubeBtnHTML}`, expectedOutput: "10", input: "1 2 3 4\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int arr[2][2];\n    \n    return 0;\n}" },
-            { id: 23, title: "23. НОД (Евклид)", subtitle: "Алгоритм", theory: `<h3>НОД</h3><p><b>Задача:</b> Найти НОД. (24 36)</p>${youtubeBtnHTML}`, expectedOutput: "12", input: "24 36\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int a,b;\n    cin>>a>>b;\n    \n    return 0;\n}" },
-            { id: 24, title: "24. Сортировка", subtitle: "Пузырек", theory: `<h3>Сортировка</h3><p><b>Задача:</b> Отсортировать 3 числа. (5 1 3)</p>${youtubeBtnHTML}`, expectedOutput: "1 3 5", input: "5 1 3\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int arr[3];\n    cin>>arr[0]>>arr[1]>>arr[2];\n    \n    return 0;\n}" },
-            { id: 25, title: "25. Степень", subtitle: "Финальный проект", theory: `<h3>Степень</h3><p><b>Задача:</b> Возведите a в степень b. (2 3)</p>${youtubeBtnHTML}`, expectedOutput: "8", input: "2 3\n", starterCode: "#include <iostream>\nusing namespace std;\nint main() {\n    int a, b;\n    cin >> a >> b;\n    \n    return 0;\n}" }
+            { id: 1, title: "1. Привет, мир!", subtitle: "Первая программа", theory: `<h3>Структура</h3><p>Программа начинается с <code>main()</code>.</p><pre><code class="language-cpp">#include &lt;iostream&gt;\nint main() { cout &lt;&lt; "Hi"; }</code></pre><p><b>Задача:</b> Выведите <code>Hello, World!</code></p>${youtubeBtnHTML}`, expectedOutput: "Hello, World!", starterCode: STARTER },
+            { id: 2, title: "2. Переменные", subtitle: "Ввод данных", theory: `<h3>Ввод</h3><p>Используйте <code>cin >></code>.</p><p><b>Задача:</b> Выведите число, умноженное на 2. (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "10", input: "5\n", starterCode: STARTER },
+            { id: 3, title: "3. Условия (if)", subtitle: "Принятие решений", theory: `<h3>If / Else</h3><p><b>Задача:</b> Если число > 0, выведите 'Positive', иначе 'Negative'. (Ввод: 42)</p>${youtubeBtnHTML}`, expectedOutput: "Positive", input: "42\n", starterCode: STARTER },
+            { id: 4, title: "4. Циклы (for)", subtitle: "Повторение", theory: `<h3>For</h3><p><b>Задача:</b> Сумма от 1 до N. (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "15", input: "5\n", starterCode: STARTER },
+            { id: 5, title: "5. Массивы", subtitle: "Наборы данных", theory: `<h3>Массивы</h3><p><b>Задача:</b> Считайте 3 числа и выведите в обратном порядке. (1 2 3)</p>${youtubeBtnHTML}`, expectedOutput: "3 2 1", input: "1 2 3\n", starterCode: STARTER },
+            { id: 6, title: "6. Функции", subtitle: "Блоки кода", theory: `<h3>Функции</h3><p><b>Задача:</b> Функция square(n). (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "25", input: "5\n", starterCode: STARTER },
+            { id: 7, title: "7. Строки", subtitle: "Текст", theory: `<h3>String</h3><p><b>Задача:</b> Выведите длину строки. (hello)</p>${youtubeBtnHTML}`, expectedOutput: "5", input: "hello\n", starterCode: STARTER },
+            { id: 8, title: "8. Векторы", subtitle: "Динамические массивы", theory: `<h3>Vector</h3><p><b>Задача:</b> Сумма N чисел. (3, затем 1 2 3)</p>${youtubeBtnHTML}`, expectedOutput: "6", input: "3\n1 2 3\n", starterCode: STARTER },
+            { id: 9, title: "9. Четность", subtitle: "Остаток от деления", theory: `<h3>%</h3><p><b>Задача:</b> Выведите 'Even' или 'Odd'. (Ввод: 8)</p>${youtubeBtnHTML}`, expectedOutput: "Even", input: "8\n", starterCode: STARTER },
+            { id: 10, title: "10. Минимум", subtitle: "Сравнение", theory: `<h3>Min</h3><p><b>Задача:</b> Выведите меньшее из двух. (7 3)</p>${youtubeBtnHTML}`, expectedOutput: "3", input: "7 3\n", starterCode: STARTER },
+            { id: 11, title: "11. Цикл while", subtitle: "Сумма цифр", theory: `<h3>While</h3><p><b>Задача:</b> Сумма цифр числа. (123)</p>${youtubeBtnHTML}`, expectedOutput: "6", input: "123\n", starterCode: STARTER },
+            { id: 12, title: "12. Вложенные циклы", subtitle: "Квадрат", theory: `<h3>Вложенность</h3><p><b>Задача:</b> Квадрат 3x3 из *. (Без ввода)</p>${youtubeBtnHTML}`, expectedOutput: "***\n***\n***", starterCode: STARTER },
+            { id: 13, title: "13. Switch", subtitle: "Выбор", theory: `<h3>Switch</h3><p><b>Задача:</b> Оценка 5 = Excellent, 4 = Good, иначе Bad. (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "Excellent", input: "5\n", starterCode: STARTER },
+            { id: 14, title: "14. Максимум", subtitle: "В массиве", theory: `<h3>Max</h3><p><b>Задача:</b> Максимум из 5 чисел. (10 20 5 8 15)</p>${youtubeBtnHTML}`, expectedOutput: "20", input: "10 20 5 8 15\n", starterCode: STARTER },
+            { id: 15, title: "15. Реверс строки", subtitle: "С конца", theory: `<h3>Реверс</h3><p><b>Задача:</b> Перевернуть слово. (hello)</p>${youtubeBtnHTML}`, expectedOutput: "olleh", input: "hello\n", starterCode: STARTER },
+            { id: 16, title: "16. Функция (3 параметра)", subtitle: "Максимум из 3", theory: `<h3>Max3</h3><p><b>Задача:</b> Напишите функцию max3. (3 9 5)</p>${youtubeBtnHTML}`, expectedOutput: "9", input: "3 9 5\n", starterCode: STARTER },
+            { id: 17, title: "17. Факториал", subtitle: "N!", theory: `<h3>Факториал</h3><p><b>Задача:</b> Вычислить N!. (Ввод: 5)</p>${youtubeBtnHTML}`, expectedOutput: "120", input: "5\n", starterCode: STARTER },
+            { id: 18, title: "18. Фибоначчи", subtitle: "Последовательность", theory: `<h3>Fib</h3><p><b>Задача:</b> N-е число Фибоначчи. (Ввод: 6)</p>${youtubeBtnHTML}`, expectedOutput: "8", input: "6\n", starterCode: STARTER },
+            { id: 19, title: "19. Простое число", subtitle: "Prime", theory: `<h3>Prime</h3><p><b>Задача:</b> 'Prime' или 'Not Prime'. (13)</p>${youtubeBtnHTML}`, expectedOutput: "Prime", input: "13\n", starterCode: STARTER },
+            { id: 20, title: "20. Палиндром", subtitle: "Одинаково", theory: `<h3>Палиндром</h3><p><b>Задача:</b> 'Yes' или 'No'. (radar)</p>${youtubeBtnHTML}`, expectedOutput: "Yes", input: "radar\n", starterCode: STARTER },
+            { id: 21, title: "21. Гласные", subtitle: "Подсчет", theory: `<h3>Гласные</h3><p><b>Задача:</b> Кол-во гласных. (education)</p>${youtubeBtnHTML}`, expectedOutput: "5", input: "education\n", starterCode: STARTER },
+            { id: 22, title: "22. Матрица 2x2", subtitle: "Сумма", theory: `<h3>2D Массив</h3><p><b>Задача:</b> Сумма 4 чисел матрицы. (1 2 3 4)</p>${youtubeBtnHTML}`, expectedOutput: "10", input: "1 2 3 4\n", starterCode: STARTER },
+            { id: 23, title: "23. НОД (Евклид)", subtitle: "Алгоритм", theory: `<h3>НОД</h3><p><b>Задача:</b> Найти НОД. (24 36)</p>${youtubeBtnHTML}`, expectedOutput: "12", input: "24 36\n", starterCode: STARTER },
+            { id: 24, title: "24. Сортировка", subtitle: "Пузырек", theory: `<h3>Сортировка</h3><p><b>Задача:</b> Отсортировать 3 числа. (5 1 3)</p>${youtubeBtnHTML}`, expectedOutput: "1 3 5", input: "5 1 3\n", starterCode: STARTER },
+            { id: 25, title: "25. Степень", subtitle: "Финальный проект", theory: `<h3>Степень</h3><p><b>Задача:</b> Возведите a в степень b. (2 3)</p>${youtubeBtnHTML}`, expectedOutput: "8", input: "2 3\n", starterCode: STARTER }
         ];
+
+        // --- ДОПОЛНИТЕЛЬНАЯ ПРАКТИКА: [название, условие, ввод, ожидаемый вывод] ---
+        // Ключ = номер темы (id базового задания). Чтобы добавить задачи в тему, допишите строки в её список.
+        const extraSets = {
+            2: [
+                ["Сумма двух", "Считайте два числа и выведите их сумму.", "3 4", "7"],
+                ["Разность", "Считайте a и b, выведите a - b.", "10 4", "6"],
+                ["Площадь прямоугольника", "Даны длина и ширина. Выведите площадь.", "6 3", "18"],
+                ["Периметр", "Даны длина и ширина. Выведите периметр.", "5 2", "14"],
+                ["Целочисленное деление", "Выведите целую часть от деления a на b.", "17 5", "3"],
+                ["Остаток", "Выведите остаток от деления a на b.", "17 5", "2"],
+                ["Среднее трёх", "Даны три целых числа. Выведите целую часть их среднего.", "4 5 9", "6"],
+                ["Обмен значений", "Считайте a и b, поменяйте их местами и выведите через пробел.", "1 2", "2 1"],
+                ["Приветствие", "Считайте имя и выведите Hello, имя! (например: Hello, Aigerim!).", "Aigerim", "Hello, Aigerim!"]
+            ],
+            3: [
+                ["Больше 10", "Если n больше 10, выведите 'Big', иначе 'Small'.", "15", "Big"],
+                ["Ноль", "Если n равно 0, выведите 'Zero', иначе 'Not zero'.", "0", "Zero"],
+                ["Возраст", "Если возраст >= 18, выведите 'Adult', иначе 'Minor'.", "16", "Minor"],
+                ["Три ветки", "Если n > 0 выведите 'Plus', если n < 0 выведите 'Minus', иначе 'Zero'.", "-7", "Minus"]
+            ],
+            4: [
+                ["От 1 до N", "Выведите числа от 1 до N через пробел.", "5", "1 2 3 4 5"],
+                ["Обратный отсчёт", "Выведите числа от N до 1 через пробел.", "4", "4 3 2 1"],
+                ["Чётные до N", "Выведите чётные числа от 1 до N через пробел.", "10", "2 4 6 8 10"],
+                ["Сумма квадратов", "Выведите сумму квадратов чисел от 1 до N.", "3", "14"]
+            ],
+            5: [
+                ["Сумма массива", "Считайте 4 числа в массив и выведите их сумму.", "1 2 3 4", "10"],
+                ["Первый и последний", "Считайте 5 чисел и выведите первое и последнее через пробел.", "7 8 9 10 11", "7 11"],
+                ["Чётные элементы", "Считайте 5 чисел и выведите, сколько среди них чётных.", "1 2 3 4 6", "3"],
+                ["Минимум массива", "Считайте 5 чисел и выведите наименьшее.", "9 4 7 1 8", "1"]
+            ],
+            6: [
+                ["Куб числа", "Напишите функцию cube(n) и выведите куб числа.", "3", "27"],
+                ["Сумма функцией", "Напишите функцию add(a, b) и выведите сумму двух чисел.", "4 5", "9"],
+                ["Чётность функцией", "Функция isEven(n) возвращает 1, если n чётное, иначе 0. Выведите результат.", "6", "1"],
+                ["Модуль числа", "Напишите функцию absVal(n) и выведите модуль числа.", "-9", "9"]
+            ],
+            7: [
+                ["Первая буква", "Выведите первый символ слова.", "hello", "h"],
+                ["Склейка", "Считайте два слова и выведите их вместе, без пробела.", "ab cd", "abcd"],
+                ["Последняя буква", "Выведите последний символ слова.", "hello", "o"],
+                ["Буквы a", "Посчитайте, сколько раз в слове встречается буква a.", "banana", "3"]
+            ],
+            8: [
+                ["Максимум вектора", "Считайте N и N чисел в vector. Выведите наибольшее.", "5\n3 8 1 9 4", "9"],
+                ["Больше 5", "Считайте N и N чисел. Выведите, сколько из них больше 5.", "4\n7 2 9 5", "2"],
+                ["Вектор наоборот", "Считайте N и N чисел. Выведите их в обратном порядке через пробел.", "3\n1 2 3", "3 2 1"],
+                ["Квадраты", "Считайте N и сохраните в vector квадраты чисел от 1 до N. Выведите их через пробел.", "4", "1 4 9 16"]
+            ],
+            9: [
+                ["Кратно 3", "Выведите 'Yes', если n делится на 3 без остатка, иначе 'No'.", "10", "No"],
+                ["Последняя цифра", "Выведите последнюю цифру числа.", "1475", "5"],
+                ["Кратно 2 и 5", "Выведите 'Yes', если n делится и на 2, и на 5, иначе 'No'.", "20", "Yes"],
+                ["Сколько чётных", "Выведите, сколько чётных чисел от 1 до N.", "9", "4"]
+            ],
+            10: [
+                ["Максимум из двух", "Выведите большее из двух чисел.", "4 9", "9"],
+                ["Минимум из трёх", "Выведите наименьшее из трёх чисел.", "8 3 5", "3"],
+                ["Разница по модулю", "Выведите |a - b|, то есть разницу без знака.", "3 10", "7"],
+                ["Кто больше", "Выведите 'First', если a > b, 'Second', если a < b, иначе 'Equal'.", "5 5", "Equal"]
+            ],
+            11: [
+                ["Количество цифр", "Посчитайте количество цифр в числе (цикл while).", "12345", "5"],
+                ["Разворот числа", "Выведите число с цифрами в обратном порядке.", "123", "321"],
+                ["Делится на 2", "Сколько раз подряд число делится на 2 без остатка?", "40", "3"],
+                ["Сумма до порога", "Складывайте 1, 2, 3... пока сумма не станет больше N. Выведите, сколько чисел сложено.", "10", "5"]
+            ],
+            1: [
+                ["Две строки", "Выведите две строки: на первой Hello, на второй C++.", "", "Hello\nC++"],
+                ["Своё имя", "Выведите ровно одну строку: My name is Alex", "", "My name is Alex"],
+                ["Три слова", "Выведите через пробел три слова: C++ is fun", "", "C++ is fun"],
+                ["Считает компьютер", "Выведите результат выражения 12 * 3 + 4. Посчитайте его в коде, а не вручную.", "", "40"]
+            ],
+            12: [
+                ["Прямоугольник", "Считайте высоту и ширину. Выведите прямоугольник из символов *.", "2 4", "****\n****"],
+                ["Треугольник", "Считайте N. Выведите треугольник из * высотой N (в i-й строке i звёздочек).", "3", "*\n**\n***"],
+                ["Цифры по строкам", "Считайте N. В i-й строке выведите цифру i, повторённую i раз, без пробелов.", "3", "1\n22\n333"],
+                ["Рамка", "Выведите квадрат 4x4: по краям символы *, внутри символы #.", "", "****\n*##*\n*##*\n****"]
+            ],
+            13: [
+                ["День недели", "Считайте номер дня: 1 = Mon, 2 = Tue, 3 = Wed, иначе Other.", "2", "Tue"],
+                ["Калькулятор", "Считайте a, знак операции (+, - или *) и b. Выведите результат. Используйте switch по знаку.", "6 * 7", "42"],
+                ["Сезон", "Считайте номер месяца (1-12). Выведите Winter для 12, 1, 2; Spring для 3-5; Summer для 6-8; Autumn для 9-11.", "7", "Summer"],
+                ["Меню", "Считайте номер блюда: 1 = Tea, 2 = Coffee, 3 = Juice, иначе Unknown.", "4", "Unknown"]
+            ],
+            14: [
+                ["Максимум и минимум", "Считайте 5 чисел и выведите наибольшее и наименьшее через пробел.", "4 8 1 9 3", "9 1"],
+                ["Позиция максимума", "Считайте 5 разных чисел и выведите номер (считая с 1) наибольшего.", "3 9 2 7 1", "2"],
+                ["Разница max - min", "Считайте 5 чисел и выведите разницу между наибольшим и наименьшим.", "5 12 7 3 10", "9"],
+                ["Второе по величине", "Считайте 5 разных чисел и выведите второе по величине.", "10 40 30 20 50", "40"]
+            ],
+            15: [
+                ["Два слова наоборот", "Считайте два слова и выведите их в обратном порядке через пробел (слова целиком).", "hello world", "world hello"],
+                ["Обмен крайних букв", "Выведите слово, в котором первая и последняя буквы поменялись местами.", "apple", "eppla"],
+                ["Буквы через пробел", "Выведите буквы слова в обратном порядке через пробел.", "abc", "c b a"],
+                ["Число наоборот", "Считайте число как строку и выведите его наоборот.", "12345", "54321"]
+            ],
+            16: [
+                ["Сумма трёх", "Напишите функцию sum3(a, b, c) и выведите сумму трёх чисел.", "1 2 3", "6"],
+                ["Минимум из трёх", "Напишите функцию min3(a, b, c) и выведите наименьшее из трёх чисел.", "8 3 5", "3"],
+                ["Среднее", "Напишите функцию avg3(a, b, c), возвращающую целую часть среднего. Выведите результат.", "3 4 8", "5"],
+                ["Объём", "Напишите функцию volume(a, b, c) для объёма параллелепипеда и выведите результат.", "2 3 4", "24"]
+            ],
+            17: [
+                ["Произведение чётных", "Выведите произведение чётных чисел от 1 до N.", "6", "48"],
+                ["Произведение нечётных", "Выведите произведение нечётных чисел от 1 до N.", "7", "105"],
+                ["Степень двойки", "Выведите 2 в степени N, используя только цикл.", "10", "1024"],
+                ["Сумма факториалов", "Выведите 1! + 2! + ... + N!.", "4", "33"]
+            ],
+            18: [
+                ["Первые N чисел", "Выведите первые N чисел Фибоначчи (1 1 2 3 ...) через пробел.", "7", "1 1 2 3 5 8 13"],
+                ["Сумма первых N", "Выведите сумму первых N чисел Фибоначчи (1 1 2 3 ...).", "6", "20"],
+                ["Чётные Фибоначчи", "Выведите, сколько чётных чисел среди первых N чисел Фибоначчи (1 1 2 3 5 ...).", "10", "3"],
+                ["Первое больше N", "Найдите первое число Фибоначчи (1 1 2 3 ...), которое больше N.", "50", "55"]
+            ],
+            19: [
+                ["Сколько простых", "Выведите, сколько простых чисел от 1 до N.", "10", "4"],
+                ["Сумма простых", "Выведите сумму простых чисел от 1 до N.", "10", "17"],
+                ["Следующее простое", "Выведите наименьшее простое число, которое больше N.", "14", "17"],
+                ["Количество делителей", "Выведите количество делителей числа (включая 1 и само число).", "12", "6"]
+            ],
+            20: [
+                ["Число-палиндром", "Считайте число. Выведите 'Yes', если оно читается одинаково слева направо и справа налево, иначе 'No'.", "12321", "Yes"],
+                ["Не палиндром", "Считайте слово. Выведите 'Yes', если оно палиндром, иначе 'No'.", "hello", "No"],
+                ["Сколько палиндромов", "Считайте 3 слова и выведите, сколько из них палиндромы.", "level abc noon", "2"],
+                ["Почти палиндром", "Выведите 'Yes', если слово можно сделать палиндромом, заменив не более одной буквы, иначе 'No'.", "abca", "Yes"]
+            ],
+            21: [
+                ["Согласные", "Считайте слово и выведите количество согласных (гласные: a e i o u).", "education", "4"],
+                ["Заглавные буквы", "Считайте слово и выведите, сколько в нём заглавных букв.", "HeLLo", "3"],
+                ["Цифры в строке", "Считайте строку без пробелов и выведите, сколько в ней цифр.", "a1b22c3", "4"],
+                ["Первая гласная", "Выведите первую гласную букву слова (гласные: a e i o u).", "string", "i"]
+            ],
+            22: [
+                ["Главная диагональ", "Считайте матрицу 2x2 и выведите сумму элементов главной диагонали.", "1 2 3 4", "5"],
+                ["Максимум матрицы", "Считайте матрицу 2x2 и выведите наибольший элемент.", "5 9 2 7", "9"],
+                ["Суммы строк", "Считайте матрицу 2x2 и выведите суммы её строк через пробел.", "1 2 3 4", "3 7"],
+                ["Транспонирование", "Считайте матрицу 2x2 и выведите элементы транспонированной матрицы по строкам, в одну строку через пробел.", "1 2 3 4", "1 3 2 4"]
+            ],
+            23: [
+                ["НОК", "Найдите наименьшее общее кратное двух чисел.", "4 6", "12"],
+                ["Сократить дробь", "Даны числитель и знаменатель. Выведите сокращённую дробь в виде a/b.", "6 8", "3/4"],
+                ["Взаимно простые", "Выведите 'Yes', если НОД двух чисел равен 1, иначе 'No'.", "9 28", "Yes"],
+                ["НОД трёх чисел", "Найдите наибольший общий делитель трёх чисел.", "12 18 30", "6"]
+            ],
+            24: [
+                ["По убыванию", "Отсортируйте 3 числа по убыванию и выведите через пробел.", "5 1 3", "5 3 1"],
+                ["Сортировка пяти", "Считайте 5 чисел и выведите их по возрастанию через пробел.", "9 2 7 4 1", "1 2 4 7 9"],
+                ["Медиана трёх", "Выведите среднее по величине из трёх разных чисел.", "8 2 5", "5"],
+                ["Уже по порядку?", "Считайте 4 числа. Выведите 'Yes', если они идут по неубыванию, иначе 'No'.", "1 3 3 7", "Yes"]
+            ],
+            25: [
+                ["Квадрат и куб", "Считайте n и выведите n в квадрате и n в кубе через пробел.", "4", "16 64"],
+                ["Сумма степеней", "Выведите a^1 + a^2 + ... + a^b.", "3 3", "39"],
+                ["Остаток от степени", "Выведите остаток от деления a^b на 1000.", "2 10", "24"],
+                ["Цифр в степени", "Выведите, сколько цифр в числе a^b.", "2 10", "4"]
+            ]
+        };
+        // Вставляем дополнительные задачи сразу после своей темы (id < 1000, чтобы не пересекаться с лекциями)
+        (function addExtraTasks() {
+            const START = STARTER;
+            const out = [];
+            baseTasks.forEach(b => {
+                out.push(b);
+                const list = extraSets[b.id] || [];
+                const name = b.title.replace(/^\d+\.\s*/, '');
+                list.forEach((e, i) => {
+                    const hint = e[2] ? 'Ввод: ' + e[2].replace(/\n/g, ' ⏎ ') : 'Без ввода';
+                    out.push({
+                        id: 100 + b.id * 10 + i + 1, topic: b.id, extra: true,
+                        title: b.id + '.' + (i + 2) + ' ' + e[0],
+                        subtitle: name + ' · практика ' + (i + 2) + ' из ' + (list.length + 1),
+                        theory: '<h3>' + name + ': ещё один пример</h3><p>Та же идея, но новые данные. Чем больше разных задач вы решите, тем лучше поймёте суть.</p><p><b>Задача:</b> ' + e[1] + ' (' + hint + ')</p>',
+                        expectedOutput: e[3], input: e[2] ? e[2] + '\n' : '', starterCode: START
+                    });
+                });
+            });
+            baseTasks.length = 0;
+            out.forEach(x => baseTasks.push(x));
+        })();
         let tasks = baseTasks.slice();   // + лекции преподавателя после входа
 
         // --- ПОДКЛЮЧЕНИЕ К БАЗЕ ДАННЫХ (Supabase) ---
@@ -935,7 +1158,7 @@
             taskListEl.innerHTML = '';
             let dividerAdded = false;
             tasks.forEach(task => {
-                if (task.custom && !dividerAdded) {
+                if (task.custom && !task.practice && !dividerAdded) {
                     dividerAdded = true;
                     const d = document.createElement('li');
                     d.textContent = 'Лекции преподавателя';
@@ -949,8 +1172,28 @@
                 const sp = document.createElement('span');
                 sp.textContent = task.title;
                 li.appendChild(sp);
+                if (task.extra) { li.classList.add('sub'); li.dataset.topic = task.topic; }
+                else if (!task.custom) {
+                    li.dataset.topic = task.id;
+                    if (tasks.some(x => x.topic === task.id)) {
+                        const c = document.createElement('small');
+                        c.className = 'topic-count'; c.dataset.topic = task.id;
+                        li.appendChild(c);
+                    }
+                }
                 li.onclick = () => { closeSandbox(); loadTask(task.id); logEvent('task_open', String(task.id), null, 3000); };
                 taskListEl.appendChild(li);
+            });
+            updateTopicCounts();
+        }
+
+        // счётчик «выполнено/всего» у темы
+        function updateTopicCounts() {
+            document.querySelectorAll('.topic-count').forEach(el => {
+                const t = +el.dataset.topic;
+                const group = tasks.filter(x => x.id === t || x.topic === t);
+                const done = group.filter(x => progress[x.id] && progress[x.id].completed).length;
+                el.textContent = done + '/' + group.length;
             });
         }
 
@@ -973,6 +1216,12 @@
 
             consoleOutputEl.textContent = 'Ожидание запуска...';
             checkStatusEl.className = 'status-message';
+
+            // показываем под-задачи только открытой темы
+            const topic = task.topic || (task.custom ? null : task.id);
+            document.querySelectorAll('.task-item.sub').forEach(el => {
+                el.style.display = (topic !== null && +el.dataset.topic === topic) ? '' : 'none';
+            });
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
             if (activeItem) activeItem.scrollIntoView({ block: 'nearest' });
@@ -1042,6 +1291,7 @@
                 dirtyTaskId = null;
                 const taskEl = document.querySelector(`.task-item[data-id="${taskId}"]`);
                 if (taskEl) taskEl.classList.add('completed');
+                updateTopicCounts();
                 await persistProgress(taskId);
                 logEvent('check_ok', String(taskId), null, 0);
             } else {
@@ -1159,7 +1409,7 @@
         let examSession = null;
         let examTick = null;
 
-        const DEFAULT_STARTER = '#include <iostream>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}';
+        const DEFAULT_STARTER = STARTER;
 
         // Безопасное форматирование текста преподавателя (HTML не пропускается)
         function renderRich(src) {
@@ -1188,7 +1438,14 @@
             return html;
         }
 
-        // Лекция из базы -> задание того же вида, что и встроенные
+        // Практика преподавателя хранится в той же таблице lectures (отдельная таблица не нужна):
+        // в поле subtitle стоит метка [[topic:N]], где N — номер темы курса (1..25)
+        const PRACTICE_RE = /^\[\[topic:(\d+)\]\]\s*/;
+        function practiceTopic(l) { const m = PRACTICE_RE.exec((l && l.subtitle) || ''); return m ? +m[1] : null; }
+        function topicTitle(n) { const t = baseTasks.find(x => x.id === n && !x.extra); return t ? t.title : 'Тема ' + n; }
+        function topicName(n) { return topicTitle(n).replace(/^\d+\.\s*/, ''); }
+
+        // Запись из базы -> задание того же вида, что и встроенные (лекция или практика к теме)
         function lectureToTask(l) {
             let input = String(l.input_data || '').replace(/\r\n/g, '\n');
             if (input && !input.endsWith('\n')) input += '\n';
@@ -1196,6 +1453,22 @@
                 ? '<p style="color: var(--text-muted);">Ввод: <code>' + escHtml(input.trim().replace(/\n/g, ' ⏎ ')) + '</code></p>'
                 : '';
             const taskHtml = renderRich(l.task_text) + inputHint;
+            const starter = l.starter_code && l.starter_code.trim() ? l.starter_code : DEFAULT_STARTER;
+            const topic = practiceTopic(l);
+            if (topic !== null) {
+                const name = topicName(topic);
+                return {
+                    id: 1000 + l.id,
+                    custom: true, practice: true, extra: true, topic: topic,
+                    title: '🧩 ' + l.title,
+                    subtitle: name + ' · практика от преподавателя',
+                    theory: '<h3>' + escHtml(name) + ': практика от преподавателя</h3><p>Задание добавил преподаватель. Решите его самостоятельно в редакторе ниже.</p><div class="info-box"><b>Задача:</b>' + taskHtml + '</div>',
+                    taskHtml: taskHtml,
+                    expectedOutput: l.expected_output,
+                    input: input,
+                    starterCode: starter
+                };
+            }
             return {
                 id: 1000 + l.id,
                 custom: true,
@@ -1205,7 +1478,7 @@
                 taskHtml: taskHtml,
                 expectedOutput: l.expected_output,
                 input: input,
-                starterCode: l.starter_code && l.starter_code.trim() ? l.starter_code : DEFAULT_STARTER
+                starterCode: starter
             };
         }
 
@@ -1215,7 +1488,17 @@
             const { data, error } = await db.from('lectures').select('*').order('id');
             if (error) { console.warn('lectures:', error.message); return; }
             lecturesAll = data || [];
-            if (currentUserRole === 'student') lecturesAll.forEach(l => tasks.push(lectureToTask(l)));
+            if (currentUserRole !== 'student') return;
+            lecturesAll.forEach(l => {
+                const t = lectureToTask(l);
+                if (t.practice) {
+                    // практика встаёт сразу после последнего задания своей темы
+                    let at = -1;
+                    tasks.forEach((x, i) => { if (x.id === t.topic || x.topic === t.topic) at = i; });
+                    if (at >= 0) { tasks.splice(at + 1, 0, t); return; }
+                }
+                tasks.push(t);
+            });
         }
 
         function taskStatementHtml(t) {
@@ -1246,6 +1529,13 @@
                 } else if (code.startsWith('std::', i) && !/\w/.test(code[i - 1] || '')) {
                     i += 5;
                 } else { out += c; i++; }
+            }
+            // Интерпретатор JSCPP знает не все заголовки (нет <string>, <vector>, <algorithm>):
+            // лишние #include убираем, оставляя пустую строку, чтобы номера строк в ошибках не сдвигались
+            const known = (typeof JSCPP !== 'undefined' && JSCPP.includes) ? Object.keys(JSCPP.includes) : [];
+            if (known.length) {
+                out = out.replace(/^[ \t]*#[ \t]*include[ \t]*<([^>\n]+)>[^\n]*$/gm,
+                    (m, name) => known.indexOf(name.trim()) >= 0 ? m : '');
             }
             if (!/using\s+namespace\s+std\s*;/.test(out)) {
                 const incl = [...out.matchAll(/^[ \t]*#include[^\n]*/gm)];
@@ -1732,7 +2022,7 @@
             id = +id;
             if (id <= 1000) { const t = baseTasks.find(x => x.id === id); return t ? t.title : 'Задание ' + id; }
             const l = lecturesAll.find(x => 1000 + x.id === id);
-            return l ? '📘 ' + l.title : 'Лекция №' + (id - 1000) + ' (удалена)';
+            return l ? (practiceTopic(l) !== null ? '🧩 ' : '📘 ') + l.title : 'Задание преподавателя №' + (id - 1000) + ' (удалено)';
         }
 
         function actText(e) {
@@ -1872,7 +2162,7 @@
             const doneExtra = rows.filter(r => r.completed && r.task_id > 1000).length;
             const sum = document.createElement('div');
             sum.className = 'sd-summary';
-            sum.append(pill(doneBase + ' / ' + baseTasks.length, 'заданий курса выполнено'), pill(doneExtra, 'лекций преподавателя выполнено'));
+            sum.append(pill(doneBase + ' / ' + baseTasks.length, 'заданий курса выполнено'), pill(doneExtra, 'заданий преподавателя выполнено'));
             wrap.appendChild(sum);
             if (!rows.length) { wrap.appendChild(emptyNote('Студент ещё не приступал к заданиям.')); return wrap; }
 
@@ -1959,11 +2249,12 @@
         // ПРЕПОДАВАТЕЛЬ: вкладки
         // ---------------------------------------------------------------
         function showTab(tab) {
-            ['groups', 'lectures', 'exams'].forEach(n => {
+            ['groups', 'lectures', 'practices', 'exams'].forEach(n => {
                 el('tv_' + n).classList.toggle('hidden', n !== tab);
                 document.querySelector('.tab-btn[data-tab="' + n + '"]').classList.toggle('active', n === tab);
             });
             if (tab === 'lectures') loadTeacherLectures();
+            if (tab === 'practices') loadTeacherPractices();
             if (tab === 'exams') loadTeacherExams();
         }
 
@@ -1986,14 +2277,15 @@
         function renderLectureList() {
             const box = el('lecList');
             box.innerHTML = '';
-            if (!lecturesAll.length) {
+            const lects = lecturesAll.filter(l => practiceTopic(l) === null);   // практики — во вкладке «Практики»
+            if (!lects.length) {
                 const p = document.createElement('p');
                 p.className = 'empty-state';
                 p.textContent = 'Пока нет ни одной лекции. Заполните форму выше.';
                 box.appendChild(p);
                 return;
             }
-            lecturesAll.forEach(l => {
+            lects.forEach(l => {
                 const row = document.createElement('div');
                 row.className = 'list-row';
                 const info = document.createElement('div');
@@ -2095,6 +2387,151 @@
         }
 
         // ---------------------------------------------------------------
+        // ПРЕПОДАВАТЕЛЬ: практики к темам курса
+        // (студент видит их в списке заданий сразу под выбранной темой)
+        // ---------------------------------------------------------------
+        let editingPracticeId = null;
+
+        function fillPracticeTopics() {
+            const sel = el('prTopic');
+            if (sel.options.length) return;
+            baseTasks.filter(t => !t.extra).forEach(t => {
+                const o = document.createElement('option');
+                o.value = t.id;
+                o.textContent = t.title;
+                sel.appendChild(o);
+            });
+        }
+
+        async function loadTeacherPractices() {
+            fillPracticeTopics();
+            const { data, error } = await db.from('lectures').select('*').order('id', { ascending: false });
+            if (error) { setMsg('prMsg', 'Не удалось загрузить практики: ' + error.message, true); return; }
+            lecturesAll = data || [];
+            renderPracticeList();
+        }
+
+        function renderPracticeList() {
+            const box = el('prList');
+            box.innerHTML = '';
+            const list = lecturesAll.filter(l => practiceTopic(l) !== null)
+                .sort((a, b) => practiceTopic(a) - practiceTopic(b) || a.id - b.id);
+            if (!list.length) {
+                const p = document.createElement('p');
+                p.className = 'empty-state';
+                p.textContent = 'Пока нет ни одной практики. Заполните форму выше.';
+                box.appendChild(p);
+                return;
+            }
+            list.forEach(l => {
+                const row = document.createElement('div');
+                row.className = 'list-row';
+                const info = document.createElement('div');
+                const t = document.createElement('b');
+                t.textContent = '🧩 ' + l.title;
+                const meta = document.createElement('div');
+                meta.className = 'row-meta';
+                meta.textContent = 'Тема: ' + topicTitle(practiceTopic(l)) +
+                    ' · ' + (l.group_name ? 'Группа ' + l.group_name : 'Для всех групп') +
+                    ' · ' + new Date(l.created_at).toLocaleDateString('ru-RU') +
+                    (l.author_id === currentUserId ? '' : ' · другой преподаватель');
+                info.append(t, meta);
+                row.appendChild(info);
+
+                if (l.author_id === currentUserId) {
+                    const act = document.createElement('div');
+                    act.className = 'row-actions';
+                    const e = document.createElement('button');
+                    e.className = 'btn btn-sm btn-ghost';
+                    e.textContent = 'Изменить';
+                    e.onclick = () => editPractice(l.id);
+                    const d = document.createElement('button');
+                    d.className = 'btn btn-sm btn-danger';
+                    d.textContent = 'Удалить';
+                    d.onclick = () => deletePractice(l.id);
+                    act.append(e, d);
+                    row.appendChild(act);
+                }
+                box.appendChild(row);
+            });
+        }
+
+        // keepContext: после сохранения оставляем тему и группу, чтобы удобно добавить сразу несколько практик
+        function resetPracticeForm(keepContext) {
+            editingPracticeId = null;
+            const ids = ['prTitle', 'prTask', 'prInput', 'prExpected', 'prStarter'];
+            if (!keepContext) ids.push('prGroup');
+            ids.forEach(id => { el(id).value = ''; });
+            el('prFormTitle').textContent = 'Новая практика';
+            el('prSave').textContent = 'Сохранить практику';
+            el('prCancel').classList.add('hidden');
+            setMsg('prMsg', '');
+        }
+
+        function editPractice(id) {
+            const l = lecturesAll.find(x => x.id === id);
+            if (!l) return;
+            fillPracticeTopics();
+            editingPracticeId = id;
+            el('prTopic').value = String(practiceTopic(l));
+            el('prTitle').value = l.title || '';
+            el('prGroup').value = l.group_name || '';
+            el('prTask').value = l.task_text || '';
+            el('prInput').value = l.input_data || '';
+            el('prExpected').value = l.expected_output || '';
+            el('prStarter').value = l.starter_code || '';
+            el('prFormTitle').textContent = 'Изменение практики';
+            el('prSave').textContent = 'Сохранить изменения';
+            el('prCancel').classList.remove('hidden');
+            setMsg('prMsg', '');
+            el('prFormTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function savePractice() {
+            const topic = parseInt(el('prTopic').value, 10);
+            const rec = {
+                title: val('prTitle'),
+                subtitle: '[[topic:' + topic + ']]',
+                group_name: normalizeGroup(el('prGroup').value) || null,
+                theory: 'Практика к теме «' + topicName(topic) + '»',
+                task_text: el('prTask').value.trim(),
+                input_data: el('prInput').value.replace(/\r/g, ''),
+                expected_output: el('prExpected').value.replace(/\r/g, '').trim(),
+                starter_code: el('prStarter').value.replace(/\r/g, '')
+            };
+            if (!(topic >= 1)) return setMsg('prMsg', 'Выберите тему.', true);
+            if (!rec.title || !rec.task_text || !rec.expected_output) {
+                return setMsg('prMsg', 'Заполните название, условие задачи и ожидаемый вывод.', true);
+            }
+            const btn = el('prSave');
+            btn.disabled = true;
+            let error;
+            if (editingPracticeId) {
+                ({ error } = await db.from('lectures').update(rec).eq('id', editingPracticeId));
+            } else {
+                ({ error } = await db.from('lectures').insert({ ...rec, author_id: currentUserId }));
+            }
+            btn.disabled = false;
+            if (error) return setMsg('prMsg', 'Не удалось сохранить: ' + error.message, true);
+            const wasEdit = !!editingPracticeId;
+            resetPracticeForm(true);
+            setMsg('prMsg', wasEdit
+                ? 'Изменения сохранены.'
+                : 'Практика добавлена. Студенты увидят её в списке заданий под темой «' + topicName(topic) + '».');
+            fillGroupList();
+            loadTeacherPractices();
+        }
+
+        async function deletePractice(id) {
+            const l = lecturesAll.find(x => x.id === id);
+            if (!confirm('Удалить практику «' + (l ? l.title : '') + '»? Студенты больше не увидят её, а в экзаменах она пропадёт.')) return;
+            const { error } = await db.from('lectures').delete().eq('id', id);
+            if (error) return setMsg('prMsg', 'Не удалось удалить: ' + error.message, true);
+            if (editingPracticeId === id) resetPracticeForm(true);
+            loadTeacherPractices();
+        }
+
+        // ---------------------------------------------------------------
         // ПРЕПОДАВАТЕЛЬ: экзамены
         // ---------------------------------------------------------------
         async function loadTeacherExams() {
@@ -2130,11 +2567,17 @@
                 lab.append(cb, sp);
                 box.appendChild(lab);
             };
-            addTitle('Курс (1–25)');
+            addTitle('Курс');
             baseTasks.forEach(t => addItem(t.id, t.title));
-            if (lecturesAll.length) {
+            const lects = lecturesAll.filter(l => practiceTopic(l) === null);
+            const pracs = lecturesAll.filter(l => practiceTopic(l) !== null);
+            if (lects.length) {
                 addTitle('Лекции преподавателей');
-                lecturesAll.forEach(l => addItem(1000 + l.id, l.title + (l.group_name ? ' [' + l.group_name + ']' : '')));
+                lects.forEach(l => addItem(1000 + l.id, l.title + (l.group_name ? ' [' + l.group_name + ']' : '')));
+            }
+            if (pracs.length) {
+                addTitle('Практики преподавателей');
+                pracs.forEach(l => addItem(1000 + l.id, l.title + ' · тема ' + practiceTopic(l) + (l.group_name ? ' [' + l.group_name + ']' : '')));
             }
         }
 
@@ -2153,7 +2596,7 @@
                 if (id <= 1000) continue;
                 const l = lecturesAll.find(x => x.id === id - 1000);
                 if (l && l.group_name && l.group_name !== group) {
-                    return setMsg('examMsg', 'Лекция «' + l.title + '» доступна только группе ' + l.group_name + ', её нельзя дать группе ' + group + '.', true);
+                    return setMsg('examMsg', 'Задание «' + l.title + '» доступно только группе ' + l.group_name + ', его нельзя дать группе ' + group + '.', true);
                 }
             }
 
